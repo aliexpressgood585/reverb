@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8">
+<title>מתוכנית לסיור</title>
+<meta name="claude:search" content="כלי לאדריכלים: מעלים תוכנית קומה (DXF, PDF או תמונה) ומקבלים מודל תלת־ממד במידות התוכנית עם סיור בגוף ראשון. Architecture floor plan to 3D walkthrough: upload a plan, check walls and openings in an editor, walk through, change style, sun and lighting, measure and save images.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<style>
+:root{--bg:#fff;--ink:#141414;--mut:#5d5b57;--line:#d9d7d2;--soft:#f1f0ed;--red:#d23512;--on:#fff}
+@supports(color:light-dark(#fff,#000)){:root{color-scheme:light dark;--bg:light-dark(#fff,#151514);--ink:light-dark(#141414,#f3f1ed);--mut:light-dark(#5d5b57,#aaa69f);--line:light-dark(#d9d7d2,#3a3936);--soft:light-dark(#f1f0ed,#242321);--red:light-dark(#d23512,#ff6a45);--on:light-dark(#fff,#161514)}}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 "IBM Plex Sans Hebrew",Arial,sans-serif;display:flex;flex-direction:column;overflow:hidden;padding:env(safe-area-inset-top,0) env(safe-area-inset-right,0) env(safe-area-inset-bottom,0) env(safe-area-inset-left,0)}
+button,input,select{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;border:1px solid var(--line);background:var(--bg);border-radius:6px;padding:0 14px;white-space:nowrap}
+button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}button.go{background:var(--red);border-color:var(--red);color:var(--on);font-weight:700}
+input,select{min-height:44px;border:1px solid var(--line);border-radius:6px;background:var(--bg);padding:0 10px}:focus-visible{outline:3px solid var(--red);outline-offset:2px}[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;gap:8px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}h1{font-size:17px;margin:0;font-weight:700}header #name{flex:1 1 130px;max-width:300px;border-color:transparent;font-weight:500}header #name:hover{border-color:var(--line)}
+.tabs{display:flex;border:1px solid var(--ink);border-radius:6px;overflow:hidden;margin-inline-start:auto}.tabs button{border:0;border-radius:0}
+@media(max-width:760px){h1{display:none}.tabs{order:5;width:100%}.tabs button{flex:1}header #name{max-width:none;flex:1 1 50px}header button{padding:0 11px}}
+@media(pointer:coarse){main #note{bottom:148px}}
+</style>
+<header><h1>מתוכנית לסיור</h1><input id="name" aria-label="שם הפרויקט" maxlength="60"><button id="projects">פרויקטים</button><button id="open" class="go">העלאת תוכנית</button>
+<div class="tabs" role="group" aria-label="תצוגה"><button data-v="walk" aria-pressed="true">סיור</button><button data-v="orbit" aria-pressed="false">מבט־על</button><button data-v="plan" aria-pressed="false">תוכנית</button></div></header>
+<style>
+main{flex:1;position:relative;overflow:hidden;min-height:0;background:#dcdad5}canvas{display:block;touch-action:none}#gl,#ed{position:absolute;inset:0;width:100%;height:100%}#ed{background:var(--bg)}#gl{cursor:grab}
+#room{position:absolute;top:14px;inset-inline-start:16px;color:#fff;text-shadow:0 1px 8px #000a,0 0 2px #0008;pointer-events:none}#room b{display:block;font-size:clamp(24px,4vw,36px);line-height:1.1}
+#map{position:absolute;top:12px;inset-inline-end:12px;background:#fffffff0;border-radius:6px;cursor:pointer}#joy{position:absolute;left:22px;bottom:20px;width:112px;height:112px;border-radius:50%;background:#0005;border:2px solid #fff9;touch-action:none}#joy i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fffd}
+#note{position:absolute;inset-inline:16px;bottom:16px;margin-inline:auto;width:fit-content;max-width:min(560px,calc(100% - 32px));background:#141414ee;color:#fff;border-radius:6px;padding:9px 14px;pointer-events:none;z-index:4}#meas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;direction:ltr}
+.bar{display:flex;gap:8px;padding:8px 12px;border-top:1px solid var(--line);overflow-x:auto;align-items:center;flex:none}.bar>*{flex:none}.bar label{display:flex;gap:8px;align-items:center;color:var(--mut)}.bar label output{color:var(--ink);min-width:3.1em;font-variant-numeric:tabular-nums}.bar input[type=range]{width:130px;padding:0;border:0;accent-color:var(--red)}.bar input[type=number]{width:88px}.bar input[type=text]{width:150px}
+</style>
+<main><canvas id="gl" aria-label="סיור תלת־ממד"></canvas><svg id="meas"></svg><div id="room"><b></b><span></span></div><canvas id="map" width="1" height="1" aria-label="מפת התמצאות"></canvas><div id="joy" hidden><i></i></div><canvas id="ed" hidden aria-label="עורך התוכנית"></canvas><div id="note" role="status">טוען את הדגם…</div></main>
+<div class="bar" id="b3"><button id="tour" class="go">סיור אוטומטי</button><select id="style" aria-label="סגנון"><option value="spec">לפי מפרט הנגרות</option><option value="light" selected>טבעי ובהיר</option><option value="dark">יוקרה כהה</option><option value="white">מודרני לבן</option></select><button id="lamps" aria-pressed="false">תאורה</button><button id="furn" aria-pressed="true">ריהוט</button><label>שעה <input type="range" id="hour" min="6" max="20" step="0.25" value="15"><output id="hourv">15:00</output></label><select id="season" aria-label="עונה"><option value="0">אביב / סתיו</option><option value="23.44">קיץ</option><option value="-23.44">חורף</option></select><button id="measure" aria-pressed="false">מדידה</button><button id="photo" hidden>שמירת תמונה</button></div>
+<div class="bar" id="b2" hidden><button data-t="sel" aria-pressed="true">בחירה</button><button data-t="wall" aria-pressed="false">קיר</button><button data-t="door" aria-pressed="false">דלת</button><button data-t="window" aria-pressed="false">חלון</button><button data-t="slide" aria-pressed="false">ויטרינה</button><button data-t="open" aria-pressed="false">פתח</button><button data-t="label" aria-pressed="false">שם חדר</button><button id="undo">ביטול פעולה</button><button id="fit">התאמה למסך</button><button id="layers" hidden>שכבות DXF</button><button id="under" aria-pressed="true" hidden>תמונת מקור</button><button id="json" hidden>הורדת קובץ פרויקט</button></div>
+<div class="bar" id="insp" hidden></div>
+<style>
+dialog{border:0;border-radius:8px;background:var(--bg);color:var(--ink);padding:22px;width:min(540px,calc(100vw - 24px));max-height:88vh;overflow:auto}dialog::backdrop{background:#000a}dialog h2{margin:0 0 6px;font-size:24px;line-height:1.15}dialog p{margin:6px 0 14px;color:var(--mut)}
+#drop{display:grid;place-items:center;gap:4px;text-align:center;min-height:150px;border:2px dashed var(--ink);border-radius:8px;padding:16px;cursor:pointer}#drop:hover,#drop.on{background:var(--soft)}#drop b{font-size:19px}dl{margin:16px 0;display:grid;grid-template-columns:auto 1fr;gap:8px 14px}dt{font-weight:700}dd{margin:0;color:var(--mut)}.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+#list button{display:flex;width:100%;justify-content:space-between;margin-top:8px;height:auto;padding:10px 14px}.lay{display:flex;gap:10px;align-items:center;min-height:44px;border-top:1px solid var(--line)}.lay input{min-height:22px;width:22px;accent-color:var(--red)}.lay span{flex:1;overflow-wrap:anywhere;direction:ltr;text-align:right}.lay small{color:var(--mut);font-size:14px}
+progress{width:100%;height:8px;accent-color:var(--red)}
+</style>
+<dialog id="dOpen"><h2>איזו תוכנית בונים?</h2><p>תוכנית קומה אחת בכל קובץ.</p><label id="drop"><b>בחירת קובץ או גרירה לכאן</b><span>DXF, PDF, JPG, PNG</span><input type="file" id="file" accept=".dxf,.dwg,.pdf,.json,image/*" hidden></label><dl><dt>DXF</dt><dd>המידות נקראות ישירות מהשרטוט. הדרך המדויקת.</dd><dt>PDF ותמונה</dt><dd>התוכנית מוצגת כרקע ומשרטטים עליה את הקירות.</dd><dt>DWG</dt><dd>לשמור קודם כ־DXF בתוכנת השרטוט.</dd></dl><div class="row"><button id="blank">שרטוט מאפס</button><button data-x>סגירה</button></div></dialog>
+<dialog id="dLay"><h2>אילו שכבות הן קירות?</h2><p id="layp"></p><div id="lays"></div><div class="row"><button id="layok" class="go">בנייה</button><button data-x>סגירה</button></div></dialog>
+<dialog id="dRun"><h2 id="runh">קורא את התוכנית</h2><p id="runp"></p><progress id="runb"></progress><div class="row"><button id="stop">עצירה</button></div></dialog>
+<dialog id="dProj"><h2>פרויקטים</h2><p id="projp"></p><div id="list"></div><div class="row"><button data-x>סגירה</button></div></dialog>
+<script type="module" src="/plan/app-2a8e3fcefb.js"></script>
+</body></html>
